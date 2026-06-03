@@ -15,5 +15,5 @@ android
 !deployment.md
 agent-transcripts
 terminals
-pnpm-lock.yaml
-nginx.conf
+attached_assets
+skills-lock.json

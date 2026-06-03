@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --port 5000 --host 0.0.0.0",
     "build": "tsc -b && vite build && npm run set-version",
+    "build:docker": "tsc -b && vite build",
     "set-version": "capacitor-set-version . -v $npm_package_version -b $BUILD_NUMBER",
     "preview": "vite preview",
     "start": "serve -s dist -l 8080",

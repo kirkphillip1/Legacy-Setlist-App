@@ -8,8 +8,9 @@ FROM node:20-alpine AS frontend-build
 WORKDIR /app
 
 COPY package.json package-lock.json .npmrc ./
-RUN test -s package-lock.json || (echo "ERROR: package-lock.json missing or empty in build context. Ensure it is committed and present before docker build." && exit 1)
-RUN npm ci
+RUN set -eux; \
+  node -e "const l=require('./package-lock.json'); if(!l.lockfileVersion) throw new Error('package-lock.json is missing lockfileVersion — use a full git clone with package-lock.json committed')"; \
+  npm install --no-audit --no-fund
 
 COPY tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts index.html ./
 COPY public ./public
@@ -29,8 +30,7 @@ ENV VITE_API_URL=$VITE_API_URL \
     VITE_APPLE_APP_STORE_URL=$VITE_APPLE_APP_STORE_URL \
     VITE_GOOGLE_PLAY_STORE_URL=$VITE_GOOGLE_PLAY_STORE_URL
 
-# Skip Capacitor version stamping in container builds
-RUN npx tsc -b && npx vite build
+RUN npm run build:docker
 
 # ── Stage 2: Server build ─────────────────────────────────────────────────────
 FROM node:20-alpine AS server-build
@@ -38,8 +38,9 @@ FROM node:20-alpine AS server-build
 WORKDIR /app/server
 
 COPY server/package.json server/package-lock.json server/.npmrc ./
-RUN test -s package-lock.json || (echo "ERROR: server/package-lock.json missing or empty in build context." && exit 1)
-RUN npm ci
+RUN set -eux; \
+  node -e "const l=require('./package-lock.json'); if(!l.lockfileVersion) throw new Error('server/package-lock.json is invalid')"; \
+  npm install --no-audit --no-fund
 
 COPY server/tsconfig.json ./
 COPY server/src ./src
@@ -66,8 +67,9 @@ COPY --from=server-build /app/server/dist ./server/dist
 COPY --from=server-build /app/server/package.json ./server/package.json
 COPY --from=server-build /app/server/package-lock.json ./server/package-lock.json
 COPY --from=server-build /app/server/migrations ./server/migrations
+COPY server/.npmrc ./server/.npmrc
 
-RUN cd server && npm ci --omit=dev
+RUN cd server && npm install --omit=dev --no-audit --no-fund
 
 EXPOSE 8300
 

@@ -142,7 +142,6 @@ docker compose --profile tools run --rm migrate
 docker compose up -d app
 ```
 
-Legacy EC2 rsync deploy: `server/deploy.sh` (prefer Docker for new deployments).
 
 ## Project Structure
 

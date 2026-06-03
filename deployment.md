@@ -61,6 +61,59 @@ If the API is on a separate subdomain (`api.setlist.kirknet.io`), point `API_URL
 
 ---
 
+## Third-party setup (OAuth, email, SMS)
+
+### Google OAuth (Better Auth)
+
+Create a **Web application** OAuth client in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) and copy the client ID and secret into `.env`:
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+- `VITE_GOOGLE_CLIENT_ID` — same web client ID (used by the Capacitor Google Sign-In plugin on native)
+
+Better Auth serves Google OAuth at `{BETTER_AUTH_URL}/api/auth/...`. The **redirect URI** Google must allow is:
+
+| Deployment | Authorized redirect URI |
+|------------|-------------------------|
+| Production (single host) | `https://setlist.kirknet.io/api/auth/callback/google` |
+| Production (API subdomain) | `https://api.setlist.kirknet.io/api/auth/callback/google` |
+| Local dev | `http://localhost:3001/api/auth/callback/google` |
+
+**Authorized JavaScript origins** (web sign-in):
+
+| Environment | Origin |
+|-------------|--------|
+| Production | `https://setlist.kirknet.io` |
+| Local dev | `http://localhost:5000` |
+
+If you use a separate API subdomain, also add `https://api.setlist.kirknet.io` as an origin when the browser talks to that host directly.
+
+**Native apps (iOS / Android):**
+
+- iOS: configure the Google iOS client or reversed client ID in the Capacitor Google Auth plugin (see `ios/` project).
+- Android: set `ANDROID_CERT_FINGERPRINT` in `.env` (SHA-256 of your signing key) for App Links / asset links.
+- Apple: set `APPLE_TEAM_ID` for Universal Links (`/.well-known/apple-app-site-association`).
+
+### Spotify (song metadata)
+
+Create an app at [Spotify Developer Dashboard](https://developer.spotify.com/dashboard). Set:
+
+- `VITE_SPOTIFY_CLIENT_ID`
+- `VITE_SPOTIFY_CLIENT_SECRET` (server only — never expose in the frontend bundle)
+
+The server calls Spotify from `/api/spotify`; no browser redirect URI is required for the current integration.
+
+### Mailjet (email)
+
+- `MAILJET_API_KEY`, `MAILJET_SECRET_KEY`
+- Verify sender domain for `MAILJET_FROM_EMAIL` (default `noreply@setlist.kirknet.io`).
+
+### Twilio (SMS / phone OTP, optional)
+
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`
+
+---
+
 ## Development Deployment (Docker on server)
 
 Use this workflow when testing on your server before or alongside production.
@@ -107,7 +160,10 @@ DATABASE_URL="postgresql://setlistpro:<password>@localhost:8543/setlistpro" npm 
 
 ### 3. Build and start the application
 
+Verify lockfiles before building (each file should be hundreds of KB):
+
 ```bash
+./scripts/verify-lockfiles.sh
 docker compose build app
 docker compose up -d app
 ```
@@ -217,7 +273,7 @@ curl -s https://setlist.kirknet.io/health
 curl -sI https://setlist.kirknet.io/
 ```
 
-Confirm Google OAuth redirect URIs and Better Auth `trustedOrigins` include `https://setlist.kirknet.io` (configured automatically via `APP_URL` / `getTrustedOrigins()`).
+Confirm [Google OAuth redirect URIs](#google-oauth-better-auth) and Better Auth `trustedOrigins` include `https://setlist.kirknet.io` (configured automatically via `APP_URL` / `getTrustedOrigins()`).
 
 ### 5. Updates (rolling deploy)
 
@@ -270,7 +326,7 @@ Set `DEV_TRUSTED_ORIGINS=http://localhost:5000,http://localhost:3001` in `server
 | 401 / CORS errors | `APP_URL`, `API_URL`, and `TRUSTED_ORIGINS` match the browser URL |
 | Blank UI | Rebuild after changing `VITE_*`; confirm `dist/index.html` exists in the image |
 | Migrations fail | DB credentials; run `docker compose --profile tools run --rm migrate` |
-| `npm ci` / missing `package-lock.json` in Docker | Ensure `package-lock.json` and `server/package-lock.json` exist in the clone; run `git pull`. Root builds also need `.npmrc` (`legacy-peer-deps=true`). |
+| Frontend `npm ci` / lockfile errors | Run `./scripts/verify-lockfiles.sh`. Ensure `package-lock.json` is ~350KB+ (`git pull`). Docker uses `npm install` with lockfile validation. |
 | WebSocket disconnects | Proxy must forward `Upgrade` headers on `/ws` |
 
 ---

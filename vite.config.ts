@@ -19,7 +19,10 @@ export default defineConfig(({ mode }) => {
       cors: true,
       allowedHosts: true,
     },
-    plugins: [dyadComponentTagger(), react()],
+    plugins: [
+      ...(mode !== "production" ? [dyadComponentTagger()] : []),
+      react(),
+    ],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
