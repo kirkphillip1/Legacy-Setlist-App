@@ -10,6 +10,7 @@
     "migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.9.0",
     "@hono/node-server": "^1.13.7",
     "@hono/zod-validator": "^0.4.3",
     "better-auth": "^1.6.2",

@@ -46,7 +46,8 @@ COPY server/tsconfig.json ./
 COPY server/src ./src
 COPY server/migrations ./migrations
 
-RUN npm run build
+RUN npm run build \
+  && npm prune --omit=dev
 
 # ── Stage 2b: Migrations only (no frontend build) ─────────────────────────────
 FROM server-build AS migrate
@@ -64,12 +65,9 @@ ENV NODE_ENV=production \
 
 COPY --from=frontend-build /app/dist ./dist
 COPY --from=server-build /app/server/dist ./server/dist
+COPY --from=server-build /app/server/node_modules ./server/node_modules
 COPY --from=server-build /app/server/package.json ./server/package.json
-COPY --from=server-build /app/server/package-lock.json ./server/package-lock.json
 COPY --from=server-build /app/server/migrations ./server/migrations
-COPY server/.npmrc ./server/.npmrc
-
-RUN cd server && npm install --omit=dev --no-audit --no-fund
 
 EXPOSE 8300
 

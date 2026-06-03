@@ -328,6 +328,7 @@ Set `DEV_TRUSTED_ORIGINS=http://localhost:5000,http://localhost:3001` in `server
 | Migrations fail | DB credentials; run `docker compose --profile tools run --rm migrate` |
 | Frontend `npm ci` / lockfile errors | Run `./scripts/verify-lockfiles.sh`. Ensure `package-lock.json` is ~350KB+ (`git pull`). Docker uses `npm install` with lockfile validation. |
 | WebSocket disconnects | Proxy must forward `Upgrade` headers on `/ws` |
+| `ERR_MODULE_NOT_FOUND` `@opentelemetry/api` | Rebuild app image after `git pull` (runtime uses pruned `node_modules` from build stage) |
 
 ---
 
