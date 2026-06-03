@@ -1,33 +1,67 @@
-# Stage 1: Build
-FROM node:20-alpine AS builder
+# =============================================================================
+# SetlistPRO — multi-stage image: Vite frontend + Hono API in one container
+# =============================================================================
+
+# ── Stage 1: Frontend build ───────────────────────────────────────────────────
+FROM node:20-alpine AS frontend-build
 
 WORKDIR /app
 
-# Enable pnpm via corepack
-RUN corepack enable && corepack prepare pnpm@latest --activate
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Copy config files
-COPY package.json pnpm-lock.yaml* ./
+COPY tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts index.html ./
+COPY public ./public
+COPY src ./src
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
+ARG VITE_API_URL=
+ARG VITE_SPOTIFY_CLIENT_ID=
+ARG VITE_GOOGLE_CLIENT_ID=
+ARG VITE_SENTRY_DSN=
+ARG VITE_APPLE_APP_STORE_URL=
+ARG VITE_GOOGLE_PLAY_STORE_URL=
 
-# Copy source
-COPY . .
+ENV VITE_API_URL=$VITE_API_URL \
+    VITE_SPOTIFY_CLIENT_ID=$VITE_SPOTIFY_CLIENT_ID \
+    VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID \
+    VITE_SENTRY_DSN=$VITE_SENTRY_DSN \
+    VITE_APPLE_APP_STORE_URL=$VITE_APPLE_APP_STORE_URL \
+    VITE_GOOGLE_PLAY_STORE_URL=$VITE_GOOGLE_PLAY_STORE_URL
 
-# Build the application
-RUN pnpm build
+# Skip Capacitor version stamping in container builds
+RUN npx tsc -b && npx vite build
 
-# Stage 2: Serve
-FROM nginx:alpine
+# ── Stage 2: Server build ─────────────────────────────────────────────────────
+FROM node:20-alpine AS server-build
 
-# Copy built assets from builder
-COPY --from=builder /app/dist /usr/share/nginx/html
+WORKDIR /app/server
 
-# Copy custom nginx config
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY server/package.json server/package-lock.json ./
+RUN npm ci
 
-# Expose port 80
-EXPOSE 80
+COPY server/tsconfig.json ./
+COPY server/src ./src
+COPY server/migrations ./migrations
 
-CMD ["nginx", "-g", "daemon off;"]
+RUN npm run build
+
+# ── Stage 3: Production runtime ───────────────────────────────────────────────
+FROM node:20-alpine AS production
+
+WORKDIR /app
+
+ENV NODE_ENV=production \
+    STATIC_DIR=/app/dist \
+    SERVE_STATIC=true
+
+COPY --from=frontend-build /app/dist ./dist
+COPY --from=server-build /app/server/dist ./server/dist
+COPY --from=server-build /app/server/package.json ./server/package.json
+COPY --from=server-build /app/server/package-lock.json ./server/package-lock.json
+COPY --from=server-build /app/server/migrations ./server/migrations
+
+RUN cd server && npm ci --omit=dev
+
+EXPOSE 8300
+
+CMD ["node", "server/dist/index.js"]

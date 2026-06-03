@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL as string;
+import { getApiBaseUrl } from '@/lib/apiBase';
 
 export class ApiError extends Error {
   public retriedByClient: boolean;
@@ -25,7 +25,7 @@ export async function apiFetch<T = unknown>(
   path: string,
   init: RequestInit = {}
 ): Promise<T> {
-  const url = `${API_URL}${path}`;
+  const url = `${getApiBaseUrl()}${path}`;
   let lastError: ApiError | null = null;
 
   for (let attempt = 0; attempt <= MAX_RETRIES_429; attempt++) {

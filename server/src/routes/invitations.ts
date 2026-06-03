@@ -9,7 +9,7 @@ import { requireBandMember, requireBandManager, type BandVariables } from '../mi
 import { sendEmail } from '../lib/email.js';
 import { sendSMS } from '../lib/sms.js';
 
-const FRONTEND_URL = process.env.FRONTEND_URL ?? 'https://setlist.kirknet.io';
+import { env } from '../lib/env.js';
 
 function normalizePhone(phone: string): string {
   return phone.replace(/[\s\-().]/g, '');
@@ -101,7 +101,7 @@ bandScoped.post('/', requireAuth, requireBandMember, requireBandManager,
         if (existingUser) {
           results.push({ email, status: 'invited_existing_user', id: invitation.id });
         } else {
-          const registrationLink = `${FRONTEND_URL}/login?joinCode=${band.joinCode}`;
+          const registrationLink = `${env.appUrl}/login?joinCode=${band.joinCode}`;
           try {
             await sendEmail({
               to: email,
@@ -126,7 +126,7 @@ bandScoped.post('/', requireAuth, requireBandMember, requireBandManager,
           results.push({ email, status: 'invited_new_user', id: invitation.id });
         }
       } else if (phone) {
-        const smsLink = `${FRONTEND_URL}/login?joinCode=${band.joinCode}`;
+        const smsLink = `${env.appUrl}/login?joinCode=${band.joinCode}`;
         try {
           await sendSMS(
             phone,

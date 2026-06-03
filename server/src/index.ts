@@ -1,10 +1,14 @@
 import 'dotenv/config';
 import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { logger } from 'hono/logger';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { IncomingMessage } from 'http';
+import { readFileSync, existsSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { auth } from './auth.js';
 import { startPgListener } from './ws/listen.js';
 import { wsManager } from './ws/server.js';
@@ -23,23 +27,20 @@ import syncRouter         from './routes/sync.js';
 import spotifyRouter      from './routes/spotify.js';
 import venuesRouter       from './routes/venues.js';
 import { bandInvitationsRouter, userInvitationsRouter } from './routes/invitations.js';
+import { env, getTrustedOrigins } from './lib/env.js';
 
-const PORT         = parseInt(process.env.PORT ?? '3001', 10);
-const FRONTEND_URL = process.env.FRONTEND_URL ?? 'https://setlist.kirknet.io';
+const PORT = env.port;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const STATIC_DIR =
+  env.staticDir ||
+  path.resolve(__dirname, process.env.NODE_ENV === 'production' ? '../../dist' : '../../../dist');
 
 const app = new Hono();
 
 // ── CORS ──────────────────────────────────────────────────────────
 app.use('*', logger());
 app.use('*', cors({
-  origin: [
-    FRONTEND_URL,
-    'https://setlist.kirknet.io',
-    'http://localhost:5000',
-    'http://localhost:3001',
-    'capacitor://localhost',
-    'https://localhost',
-  ],
+  origin: getTrustedOrigins(),
   allowHeaders:  ['Content-Type', 'Authorization', 'Cookie', 'sentry-trace', 'baggage'],
   allowMethods:  ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   exposeHeaders: ['Set-Cookie'],
@@ -109,6 +110,29 @@ app.get('/health', (c) => c.json({
   connections: wsManager.getConnectionCount(),
   timestamp:   new Date().toISOString(),
 }));
+
+// ── Static frontend (production / Docker) ─────────────────────────
+if (env.serveStatic && existsSync(path.join(STATIC_DIR, 'index.html'))) {
+  app.use('*', async (c, next) => {
+    const p = c.req.path;
+    if (p.startsWith('/api') || p === '/ws' || p === '/health') {
+      return next();
+    }
+    return serveStatic({ root: STATIC_DIR })(c, next);
+  });
+
+  app.get('*', (c) => {
+    const p = c.req.path;
+    if (p.startsWith('/api') || p.startsWith('/.well-known')) {
+      return c.notFound();
+    }
+    const indexPath = path.join(STATIC_DIR, 'index.html');
+    if (!existsSync(indexPath)) return c.notFound();
+    return c.html(readFileSync(indexPath, 'utf-8'));
+  });
+
+  console.log(`[Server] Serving static assets from ${STATIC_DIR}`);
+}
 
 // ── HTTP server ───────────────────────────────────────────────────
 const httpServer = serve({ fetch: app.fetch, port: PORT }, (info) => {

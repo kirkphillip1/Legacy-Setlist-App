@@ -14,9 +14,7 @@ import {
   sendOTPEmail,
 } from './lib/email.js';
 import { sendPhoneOTP } from './lib/sms.js';
-
-const FRONTEND_URL    = process.env.FRONTEND_URL    ?? 'https://setlist.kirknet.io';
-const BETTER_AUTH_URL = process.env.BETTER_AUTH_URL  ?? 'https://api.setlist.kirknet.io';
+import { env, getTrustedOrigins } from './lib/env.js';
 
 const SESSION_MAX_AGE_DAYS = parseInt(process.env.SESSION_MAX_AGE_DAYS ?? '365', 10);
 const SESSION_UPDATE_AGE_HOURS = parseInt(process.env.SESSION_UPDATE_AGE_HOURS ?? '24', 10);
@@ -28,7 +26,7 @@ const OTP_EXPIRY_SECONDS = parseInt(process.env.OTP_EXPIRY_SECONDS ?? '600', 10)
 const MAGIC_LINK_EXPIRY_SECONDS = parseInt(process.env.MAGIC_LINK_EXPIRY_SECONDS ?? '600', 10);
 
 export const auth = betterAuth({
-  baseURL: BETTER_AUTH_URL,
+  baseURL: env.betterAuthUrl,
   basePath: '/api/auth',
   secret: process.env.BETTER_AUTH_SECRET,
 
@@ -43,16 +41,7 @@ export const auth = betterAuth({
     },
   }),
 
-  trustedOrigins: [
-    FRONTEND_URL,
-    'https://setlist.kirknet.io',
-    'http://localhost:5000',
-    'http://localhost:3001',
-    'capacitor://localhost',
-    'https://localhost',
-    'com.kirknetllc.setlistpro://',
-    ...(process.env.ADDITIONAL_TRUSTED_ORIGINS?.split(',').filter(Boolean) ?? []),
-  ],
+  trustedOrigins: getTrustedOrigins(),
 
   emailAndPassword: {
     enabled: true,

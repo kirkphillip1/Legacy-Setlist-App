@@ -5,9 +5,9 @@ import { emailOTPClient } from 'better-auth/client/plugins';
 import { phoneNumberClient } from 'better-auth/client/plugins';
 import { twoFactorClient } from 'better-auth/client/plugins';
 import type { Profile } from '@/types';
+import { getApiBaseUrl } from '@/lib/apiBase';
 
-const API_URL = import.meta.env.VITE_API_URL as string;
-const AUTH_BASE = `${API_URL}/api/auth`;
+const AUTH_BASE = `${getApiBaseUrl()}/api/auth`;
 
 type ForgetPasswordData = { email: string; redirectTo?: string };
 type AuthFetchResult = Promise<{ data: unknown; error: { message: string; status: number } | null }>;

@@ -10,7 +10,7 @@ interface StatusState {
   loading: boolean;
 }
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'https://api.setlist.kirknet.io';
+import { getApiBaseUrl } from '@/lib/apiBase';
 
 export const useAppStatus = () => {
   const [state, setState] = useState<StatusState>({
@@ -51,7 +51,7 @@ export const useAppStatus = () => {
       const env      = import.meta.env.PROD ? 'production' : 'development';
       const platform = getPlatform();
       const resp = await fetch(
-        `${API_BASE}/api/status?env=${env}&platform=${platform}`,
+        `${getApiBaseUrl()}/api/status?env=${env}&platform=${platform}`,
         { signal: AbortSignal.timeout(5000) }
       );
 

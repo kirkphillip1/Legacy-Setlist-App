@@ -1,6 +1,7 @@
 import { authClient } from '@/lib/authClient';
+import { getWsBaseUrl } from '@/lib/apiBase';
 
-const WS_URL = (import.meta.env.VITE_API_URL as string).replace(/^http/, 'ws');
+const WS_URL = getWsBaseUrl();
 
 type MessageHandler = (msg: unknown) => void;
 type DeltaHandler   = (bandId: string, table: string, version: number) => void;

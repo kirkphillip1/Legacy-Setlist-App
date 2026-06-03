@@ -129,15 +129,20 @@ Deep linking is configured for both platforms:
 - **iOS**: Custom URL scheme (`com.kirknetllc.setlistpro://`) + Universal Links (`setlist.kirknet.io`)
 - **Android**: Custom URL scheme + App Links with `autoVerify`
 
-## Deployment (EC2)
+## Deployment (Docker)
 
-The API runs on EC2 via docker-compose. See `server/deploy.sh` for the deployment script.
+Full step-by-step instructions for development and production (ports **8300** / **8543**, domain **setlist.kirknet.io**) are in **[deployment.md](./deployment.md)**.
+
+Quick start:
 
 ```bash
-# From local machine
-cd server
-./deploy.sh
+cp .env.example .env   # edit secrets and URLs
+docker compose up -d db
+docker compose --profile tools run --rm migrate
+docker compose up -d app
 ```
+
+Legacy EC2 rsync deploy: `server/deploy.sh` (prefer Docker for new deployments).
 
 ## Project Structure
 
