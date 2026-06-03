@@ -82,9 +82,19 @@ psql "postgresql://setlistpro:<password>@localhost:8543/setlistpro" -c 'SELECT 1
 
 ### 2. Run database migrations
 
+Before migrating, confirm lockfiles are present (each should be ~100KB+):
+
+```bash
+ls -la package-lock.json server/package-lock.json
+```
+
+If either file is missing, run `git pull` on the deployment branch — Docker cannot build without them.
+
 ```bash
 docker compose --profile tools run --rm migrate
 ```
+
+The `migrate` service builds only the server image (not the frontend), so it is faster and does not require the root `package-lock.json` to install frontend dependencies.
 
 This applies SQL files in `server/migrations/` in order and records them in `_migrations`.
 
@@ -260,6 +270,7 @@ Set `DEV_TRUSTED_ORIGINS=http://localhost:5000,http://localhost:3001` in `server
 | 401 / CORS errors | `APP_URL`, `API_URL`, and `TRUSTED_ORIGINS` match the browser URL |
 | Blank UI | Rebuild after changing `VITE_*`; confirm `dist/index.html` exists in the image |
 | Migrations fail | DB credentials; run `docker compose --profile tools run --rm migrate` |
+| `npm ci` / missing `package-lock.json` in Docker | Ensure `package-lock.json` and `server/package-lock.json` exist in the clone; run `git pull`. Root builds also need `.npmrc` (`legacy-peer-deps=true`). |
 | WebSocket disconnects | Proxy must forward `Upgrade` headers on `/ws` |
 
 ---

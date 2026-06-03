@@ -7,7 +7,8 @@ FROM node:20-alpine AS frontend-build
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
+RUN test -s package-lock.json || (echo "ERROR: package-lock.json missing or empty in build context. Ensure it is committed and present before docker build." && exit 1)
 RUN npm ci
 
 COPY tsconfig.json tsconfig.app.json tsconfig.node.json vite.config.ts index.html ./
@@ -36,7 +37,8 @@ FROM node:20-alpine AS server-build
 
 WORKDIR /app/server
 
-COPY server/package.json server/package-lock.json ./
+COPY server/package.json server/package-lock.json server/.npmrc ./
+RUN test -s package-lock.json || (echo "ERROR: server/package-lock.json missing or empty in build context." && exit 1)
 RUN npm ci
 
 COPY server/tsconfig.json ./
@@ -44,6 +46,11 @@ COPY server/src ./src
 COPY server/migrations ./migrations
 
 RUN npm run build
+
+# ── Stage 2b: Migrations only (no frontend build) ─────────────────────────────
+FROM server-build AS migrate
+WORKDIR /app/server
+CMD ["node", "dist/db/migrate.js"]
 
 # ── Stage 3: Production runtime ───────────────────────────────────────────────
 FROM node:20-alpine AS production

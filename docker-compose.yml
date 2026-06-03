@@ -53,6 +53,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      target: migrate
     env_file:
       - .env
     environment:
@@ -60,7 +61,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["node", "server/dist/db/migrate.js"]
+    working_dir: /app/server
+    command: ["node", "dist/db/migrate.js"]
     restart: "no"
 
 volumes:
