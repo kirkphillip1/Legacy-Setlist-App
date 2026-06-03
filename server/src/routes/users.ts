@@ -145,13 +145,14 @@ app.post('/me/complete-profile', requireAuth, async (c) => {
     return c.json({ error: 'Password is required before completing profile', code: 'MISSING_PASSWORD' }, 400);
   }
 
-  await auth.api.updateUser({
-    body: { isProfileComplete: true },
-    headers: c.req.raw.headers,
-  });
+  const [user] = await db
+    .update(users)
+    .set({ isProfileComplete: true, updatedAt: new Date() })
+    .where(eq(users.id, userId))
+    .returning();
 
   return c.json({
-    is_profile_complete: true,
+    is_profile_complete: user.isProfileComplete,
   });
 });
 
